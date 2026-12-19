@@ -4,8 +4,8 @@ export const INVITATION = {
     groom: "Hasitha",
   },
   parents: {
-    bride: ["Mr. K.M.G. Illukkumbura", "& Mrs. A.G.S. Kumari"],
-    groom: ["Mr. M.G. Rathnayake", "& Mrs. W.H.M.I.C. Wijekoon"],
+    bride: ["Mr. K.M.G. Illukkumbura", "&", "Mrs. A.G.S. Kumari"],
+    groom: ["Mr. M.G. Rathnayake", "&", "Mrs. W.H.M.I.C. Wijekoon"],
   },
   date: {
     displayNumeric: "23 · 01 · 2027",
