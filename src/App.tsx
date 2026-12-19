@@ -169,10 +169,10 @@ function CountdownTimer() {
             transition={{ delay: i * 0.12, duration: 0.8 }}
             className="flex-1 flex flex-col items-center py-2 min-w-0"
           >
-            <span className="font-serif text-4xl sm:text-5xl md:text-7xl font-light gold-text tabular-nums leading-none">
+            <span className="font-serif text-4xl sm:text-5xl md:text-7xl font-light gold-text tabular-nums lining-nums leading-[1.4]">
               {stat.value.toString().padStart(2, "0")}
             </span>
-            <span className="mt-3 font-cinzel text-[8px] sm:text-[10px] tracking-[0.35em] uppercase text-[#F6E7D8]/80">
+            <span className="mt-1 font-cinzel text-[8px] sm:text-[10px] tracking-[0.35em] uppercase text-[#F6E7D8]/80">
               {stat.label}
             </span>
           </motion.div>
@@ -185,6 +185,7 @@ function CountdownTimer() {
 /* ---------- Page ---------- */
 
 export default function WeddingInvitation() {
+  const [mapLoaded, setMapLoaded] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [isOpened, setIsOpened] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -388,7 +389,7 @@ export default function WeddingInvitation() {
               <GoldDust />
               <div className="min-h-[100dvh] w-full max-w-lg mx-auto px-6 pt-[30vh] pb-24 flex flex-col items-center justify-center text-center">
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 1 }}>
-                  <Eyebrow>The Wedding of</Eyebrow>
+                  <Eyebrow>The Homecoming of</Eyebrow>
                 </motion.div>
 
                 <motion.div
@@ -478,8 +479,8 @@ export default function WeddingInvitation() {
                   <GlassCard className="px-6 py-10 md:px-12 md:py-14">
                     <div className="grid gap-8">
                       <div>
-                        <p className="font-cinzel text-[10px] tracking-[0.45em] uppercase text-[#F3D9A0]/80 mb-3">Daughter of</p>
-                        {INVITATION.parents.bride.map((l) => (
+                        <p className="font-cinzel text-[10px] tracking-[0.45em] uppercase text-[#F3D9A0]/80 mb-3">Son of</p>
+                        {INVITATION.parents.groom.map((l) => (
                           <p key={l} className="font-serif text-lg md:text-xl text-[#F6E7D8]">{l}</p>
                         ))}
                       </div>
@@ -489,8 +490,8 @@ export default function WeddingInvitation() {
                         <span className="h-px w-12 bg-[#E9C77B]/50" />
                       </div>
                       <div>
-                        <p className="font-cinzel text-[10px] tracking-[0.45em] uppercase text-[#F3D9A0]/80 mb-3">Son of</p>
-                        {INVITATION.parents.groom.map((l) => (
+                        <p className="font-cinzel text-[10px] tracking-[0.45em] uppercase text-[#F3D9A0]/80 mb-3">Daughter of</p>
+                        {INVITATION.parents.bride.map((l) => (
                           <p key={l} className="font-serif text-lg md:text-xl text-[#F6E7D8]">{l}</p>
                         ))}
                       </div>
@@ -498,17 +499,17 @@ export default function WeddingInvitation() {
 
                     <Flourish className="mx-auto my-10" width={220} />
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-2 md:gap-4">
                       {[
                         { icon: Calendar, label: INVITATION.date.weekday, value: INVITATION.date.displayLong },
                         { icon: Clock, label: "Evening", value: INVITATION.time.ceremony },
                       ].map(({ icon: Icon, label, value }) => (
-                        <div key={label} className="flex flex-col items-center gap-3 px-2">
+                        <div key={label} className="flex flex-col items-center gap-3">
                           <div className="w-12 h-12 rounded-full border border-[#E9C77B]/60 flex items-center justify-center bg-[#E9C77B]/5">
                             <Icon className="w-5 h-5 text-[#E9C77B]" strokeWidth={1.4} />
                           </div>
                           <p className="font-cinzel text-[9px] tracking-[0.4em] uppercase text-[#F3D9A0]/80">{label}</p>
-                          <p className="font-serif text-lg md:text-xl leading-snug text-[#F6E7D8]">{value}</p>
+                          <p className="font-serif text-[clamp(0.8rem,4vw,1.125rem)] md:text-xl leading-snug whitespace-nowrap text-[#F6E7D8]">{value}</p>
                         </div>
                       ))}
                     </div>
@@ -531,13 +532,25 @@ export default function WeddingInvitation() {
                 >
                   <GlassCard className="p-4 md:p-6">
                     <div className="relative w-full aspect-[4/3] rounded-[20px] overflow-hidden border border-[#E9C77B]/30">
+                      {/* Shown behind the map, so there is always a working link if the embed is slow or blocked. */}
+                      <a
+                        href={INVITATION.venue.googleMapsLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#2a070c] text-center"
+                      >
+                        <MapPin className="w-8 h-8 text-[#E9C77B]" strokeWidth={1.4} />
+                        <span className="font-serif text-xl text-[#F6E7D8]">Tap to open in Google Maps</span>
+                      </a>
+                      {/* No lazy loading or CSS filters here: both can leave the map blank on some phones. */}
                       <iframe
                         title="Venue map"
-                        src={`https://maps.google.com/maps?q=${encodeURIComponent(INVITATION.venue.mapQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
-                        className="w-full h-full sepia-[0.35] saturate-[0.8] hover:sepia-0 hover:saturate-100 transition-all duration-700"
+                        src={`https://www.google.com/maps?q=${encodeURIComponent(INVITATION.venue.mapQuery)}&z=15&hl=en&output=embed`}
+                        className={`absolute inset-0 w-full h-full ${mapLoaded ? "" : "opacity-0 pointer-events-none"}`}
                         style={{ border: 0 }}
                         allowFullScreen
-                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        onLoad={() => setMapLoaded(true)}
                       />
                     </div>
                     <div className="pt-8 pb-4 flex flex-col items-center gap-2">
