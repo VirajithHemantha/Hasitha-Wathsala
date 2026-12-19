@@ -4,8 +4,8 @@ import { MapPin, Calendar, Clock, ChevronDown, Heart, Volume2, Phone, Navigation
 import { INVITATION, getGuestFromLocation } from "./invitation";
 
 const backgroundMusic = "/ssstik.io_1797677216910.mp3";
-// Paste this couple's own Apps Script /exec URL here. RSVPs cannot be sent while it is empty.
-const googleScriptUrl: string = "";
+// Apps Script web app (code.gs) that saves RSVPs to the couple's Google Sheet.
+const googleScriptUrl: string = "https://script.google.com/macros/s/AKfycbxXcVh2OrKaJozF0lO8b5P6Hp3KMdRyOg8mwYH4wxqUGx5yiREstewKXE81-vFMu2Gl/exec";
 
 const INTRO_VIDEO = encodeURI("/snaptik_7647974644514917652_v3 (online-video-cutter.com).mp4");
 

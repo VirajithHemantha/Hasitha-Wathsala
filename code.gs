@@ -1,159 +1,76 @@
 /**
- * Google Apps Script Web App for Wedding RSVP + Wishes
- *
- * Spreadsheet:
- * https://docs.google.com/spreadsheets/d/PASTE_SPREADSHEET_ID_HERE/edit
- *
- * Required sheets:
- * - rsvp
- * - wish
+ * Hasitha & Wathsala - Wedding RSVP
+ * Saves every RSVP from the website into the "rsvp" tab of the Google Sheet.
  */
 
-const SPREADSHEET_ID = "PASTE_SPREADSHEET_ID_HERE";
+const SPREADSHEET_ID = "1r4PIHAqFwEjTORnrpjtHIUeloPHn2CVA8zk9b_Y-pxU";
 const RSVP_SHEET_NAME = "rsvp";
-const WISH_SHEET_NAME = "wish";
+const HEADERS = ["Timestamp", "Name", "Attendance", "Guests", "Wish"];
 
+// Run this once from the editor to allow access and create the "rsvp" tab.
+function setup() {
+  getRsvpSheet_();
+}
+
+// Opening the /exec link in a browser shows this message.
+function doGet() {
+  return jsonResponse_({ ok: true, message: "RSVP service is running" });
+}
+
+// The website sends RSVPs here.
 function doPost(e) {
-  return handleRequest_(e);
-}
-
-function doGet(e) {
-  return handleRequest_(e);
-}
-
-function handleRequest_(e) {
+  const lock = LockService.getScriptLock();
   try {
-    const params = parseParams_(e);
-    const action = String(params.action || "").trim().toLowerCase();
-
-    if (!action) {
-      return jsonResponse_({ ok: false, message: "Missing action" });
+    lock.waitLock(20000);
+    const params = (e && e.parameter) || {};
+    if (params.action !== "rsvp") {
+      return jsonResponse_({ ok: false, message: "Invalid action" });
     }
-
-    if (action === "rsvp") {
-      return jsonResponse_(saveRsvp_(params));
-    }
-
-    if (action === "wish") {
-      return jsonResponse_(saveWish_(params));
-    }
-
-    return jsonResponse_({ ok: false, message: "Invalid action" });
+    return jsonResponse_(saveRsvp_(params));
   } catch (error) {
-    return jsonResponse_({
-      ok: false,
-      message: error && error.message ? error.message : "Unexpected error",
-    });
+    return jsonResponse_({ ok: false, message: String((error && error.message) || error) });
+  } finally {
+    lock.releaseLock();
   }
 }
 
 function saveRsvp_(params) {
-  const sheet = getSheet_(RSVP_SHEET_NAME);
-
-  ensureHeader_(sheet, [
-    "timestamp",
-    "name",
-    "attendance",
-    "guests",
-    "wish"
-  ]);
-
-  const name = String(params.name || "").trim();
-  const guests = String(params.guests || "").trim();
-  const wish = String(params.wish || "").trim();
+  const name = cleanText_(params.name, 200);
+  const wish = cleanText_(params.wish, 1000);
+  const guests = Math.min(Math.max(parseInt(params.guests, 10) || 0, 0), 6);
 
   if (!name) {
     return { ok: false, message: "Name is required" };
   }
 
-  // The website sends guests = "1"-"6" for attending, "0" for declining
-  const attendance = guests === "0" ? "No" : "Yes";
-
-  sheet.appendRow([
-    new Date(),
-    name,
-    attendance,
-    Number(guests) || 0,
-    wish
-  ]);
+  // The website sends guests = 0 when the guest declines.
+  const attendance = guests > 0 ? "Accepted" : "Declined";
+  getRsvpSheet_().appendRow([new Date(), name, attendance, guests, wish]);
 
   return { ok: true, message: "RSVP saved" };
 }
 
-function saveWish_(params) {
-  const sheet = getSheet_(WISH_SHEET_NAME);
-
-  ensureHeader_(sheet, ["timestamp", "name", "message"]);
-
-  const name = String(params.name || "").trim();
-  const message = String(params.message || "").trim();
-
-  if (!name || !message) {
-    return { ok: false, message: "Name and message are required" };
-  }
-
-  sheet.appendRow([new Date(), name, message]);
-
-  return { ok: true, message: "Wish saved" };
-}
-
-function getSheet_(sheetName) {
+function getRsvpSheet_() {
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-  let sheet = spreadsheet.getSheetByName(sheetName);
+  const sheet =
+    spreadsheet.getSheetByName(RSVP_SHEET_NAME) || spreadsheet.insertSheet(RSVP_SHEET_NAME);
 
-  if (!sheet) {
-    sheet = spreadsheet.insertSheet(sheetName);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+    sheet.setFrozenRows(1);
   }
-
   return sheet;
 }
 
-function ensureHeader_(sheet, headers) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-  }
-}
-
-function parseParams_(e) {
-  const params = Object.assign({}, (e && e.parameter) || {});
-
-  if (!(e && e.postData && e.postData.contents)) {
-    return params;
-  }
-
-  const contents = String(e.postData.contents || "").trim();
-  if (!contents) {
-    return params;
-  }
-
-  if (contents.charAt(0) === "{") {
-    const json = JSON.parse(contents);
-    return Object.assign(params, json);
-  }
-
-  const parsed = parseFormEncoded_(contents);
-  return Object.assign(params, parsed);
-}
-
-function parseFormEncoded_(raw) {
-  const result = {};
-  const pairs = String(raw || "").split("&");
-
-  for (var i = 0; i < pairs.length; i++) {
-    if (!pairs[i]) continue;
-    var parts = pairs[i].split("=");
-    var key = decodeURIComponent((parts[0] || "").replace(/\+/g, " "));
-    var value = decodeURIComponent((parts.slice(1).join("=") || "").replace(/\+/g, " "));
-    if (key) {
-      result[key] = value;
-    }
-  }
-
-  return result;
+// Trims the text and stops it from being read as a spreadsheet formula.
+function cleanText_(value, maxLength) {
+  const text = String(value || "").trim().slice(0, maxLength);
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
 }
 
 function jsonResponse_(data) {
-  return ContentService
-    .createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
+    ContentService.MimeType.JSON
+  );
 }
